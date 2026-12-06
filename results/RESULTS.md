@@ -47,6 +47,26 @@ Paired tests. "Only first" and "only second" count the matched sample pairs wher
 2. The two gains overlap more than they add up. On the GRPO model the GEPA prompt adds only 1.9 points. That gain is still significant, but the interaction is clearly negative.
 3. C4 is the best condition, though only slightly better than C3.
 
+### pass@2 and pass@4
+
+Each condition has 4 samples per problem, so pass@k for k ≤ 4 comes from the same runs with the unbiased estimator pass@k = 1 − C(4−c, k)/C(4, k), where c is the number of passing samples (Chen et al., 2021). pass@4 is the share of problems that at least one of the 4 samples solves. Computed by `codegen.compare` and stored under `"pass@k"` in `comparison.json`; no new generations.
+
+| | pass@1 | pass@2 | pass@4 |
+|---|---|---|---|
+| C1 base + original | 0.358 [0.320, 0.397] | 0.403 [0.362, 0.444] | 0.434 [0.392, 0.478] |
+| C2 base + GEPA | 0.468 [0.429, 0.508] | 0.523 [0.482, 0.565] | 0.564 [0.520, 0.608] |
+| C3 GRPO + original | 0.558 [0.518, 0.598] | 0.614 [0.573, 0.653] | 0.662 [0.620, 0.702] |
+| C4 GRPO + GEPA | 0.577 [0.538, 0.616] | 0.637 [0.596, 0.675] | 0.682 [0.640, 0.722] |
+
+| Paired difference | pass@1 | pass@2 | pass@4 |
+|---|---|---|---|
+| C2 − C1 (prompt, base) | +0.111 [0.089, 0.132] | +0.120 [0.096, 0.145] | +0.130 [0.102, 0.160] |
+| C3 − C1 (GRPO, original prompt) | +0.200 [0.173, 0.228] | +0.211 [0.180, 0.243] | +0.228 [0.192, 0.266] |
+| C4 − C3 (prompt, GRPO) | +0.019 [0.003, 0.035] | +0.023 [0.006, 0.041] | +0.020 [−0.002, 0.044] |
+| Interaction (C4−C3)−(C2−C1) | −0.092 [−0.118, −0.066] | −0.097 [−0.127, −0.068] | −0.110 [−0.148, −0.074] |
+
+The gains do not shrink as k grows; they grow slightly. So neither method only sharpens the model onto problems it could already solve with more tries (a common worry with RL post-training, where pass@k gains fade at large k). Here GRPO and the prompt both turn problems that were 0/4 into solved ones, mostly by keeping the answer inside the token budget. With only 4 samples this says nothing about large k. The ordering and the negative interaction are the same at every k; at pass@4 the C4 − C3 gain is no longer significant (CI includes 0).
+
 ## Figures
 
 Made by `scripts/make_plots.py` (`uv run --no-project --with matplotlib --with numpy python scripts/make_plots.py`) from the per-sample outputs in `$WORK/gepa-grpo-runs`.
@@ -57,7 +77,7 @@ Made by `scripts/make_plots.py` (`uv run --no-project --with matplotlib --with n
 | ![difficulty](figures/fig3_by_difficulty.png) **3.** pass@1 by difficulty | ![outcomes](figures/fig4_outcomes.png) **4.** Outcome of every sample |
 | ![tokens](figures/fig5_token_use.png) **5.** Share of samples finished by each token count | ![grpo](figures/fig6_grpo_training.png) **6.** GRPO training curves |
 | ![gepa](figures/fig7_gepa_search.png) **7.** GEPA search: candidates, lineage, best so far | ![dev](figures/fig8_gepa_dev_choice.png) **8.** GEPA prompts on gepa_val vs dev |
-| ![compute](figures/fig9_gain_vs_compute.png) **9.** Gain over C1 vs node-hours | |
+| ![compute](figures/fig9_gain_vs_compute.png) **9.** Gain over C1 vs node-hours | ![pass@k](figures/fig10_pass_at_k.png) **10.** pass@1, @2, @4 per condition |
 
 Fig. 6 also shows that about 60% of GRPO groups had all 8 rewards equal throughout training (no learning signal from those problems), and that token entropy fell only slightly (0.20 → 0.18).
 

@@ -248,7 +248,7 @@ ax = axes[0, 0]
 raw_and_smooth(ax, [r["rewards/tests_passed/mean"] for r in train], BLUE, "reward (fraction of tests passed)")
 raw_and_smooth(ax, [r["rewards/passed_all/mean"] for r in train], ORANGE, "passed every test")
 ax.set_title("Training reward (16 × 8 per step)")
-ax.legend(loc="lower right", fontsize=8.5)
+ax.legend(loc="upper left", fontsize=8.5)
 ax.set_ylim(0, 1)
 
 ax = axes[0, 1]
@@ -367,3 +367,26 @@ ax.set_ylabel("Δ pass@1 over C1")
 ax.grid(axis="x", visible=True)
 ax.set_title("Gain over the baseline vs compute spent")
 save(fig, "fig9_gain_vs_compute.png")
+
+# ---------------------------------------------------------------- fig 10: pass@k
+pak = comparison["pass@k"]
+ks = [int(k.split("@")[1]) for k in pak]
+fig, ax = plt.subplots(figsize=(6.2, 3.8))
+for c in ("C1", "C2", "C3", "C4"):
+    m = [pak[f"pass@{k}"]["conditions"][c]["mean"] for k in ks]
+    lo = [pak[f"pass@{k}"]["conditions"][c]["ci95"][0] for k in ks]
+    hi = [pak[f"pass@{k}"]["conditions"][c]["ci95"][1] for k in ks]
+    ax.fill_between(ks, lo, hi, color=COND_COLOR[c], alpha=0.12, lw=0)
+    ax.plot(ks, m, "o-", color=COND_COLOR[c], ms=6, mec=SURFACE, mew=1.5, label=LABEL[c])
+    ax.annotate(f3(m[-1]), (ks[-1], m[-1]), xytext=(7, 0), textcoords="offset points", va="center",
+                fontsize=9, color=INK)
+ax.set_xscale("log", base=2)
+ax.set_xticks(ks, [str(k) for k in ks])
+ax.minorticks_off()
+ax.set_xlim(0.85, ks[-1] * 1.35)
+ax.set_ylim(0.3, 0.75)
+ax.set_xlabel("k (samples per problem)")
+ax.set_ylabel("pass@k")
+ax.set_title("pass@k from the 4 samples per problem")
+ax.legend(loc="upper left", fontsize=8.5)
+save(fig, "fig10_pass_at_k.png")
