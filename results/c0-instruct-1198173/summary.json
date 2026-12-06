@@ -1,0 +1,63 @@
+{
+  "problems": 500,
+  "samples": 2000,
+  "pass@1": 0.448,
+  "pass@1_ci95": [
+    0.409,
+    0.4865
+  ],
+  "mean_reward": 0.6184,
+  "problems_all_fail": 213,
+  "problems_mixed": 126,
+  "problems_all_pass": 161,
+  "pass@1_by_difficulty": {
+    "competition": {
+      "problems": 50,
+      "pass@1": 0.19
+    },
+    "interview": {
+      "problems": 300,
+      "pass@1": 0.3825
+    },
+    "introductory": {
+      "problems": 150,
+      "pass@1": 0.665
+    }
+  },
+  "status": {
+    "ok": 1950,
+    "syntax_error": 46,
+    "no_code": 4
+  },
+  "test_verdicts": {
+    "passed": 30540,
+    "wrong_answer": 15797,
+    "skipped": 2123,
+    "runtime_error": 1368,
+    "timeout": 551,
+    "memory": 148,
+    "output_limit": 21
+  },
+  "truncated": 0.118,
+  "mean_completion_tokens": 2241,
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "lora": null,
+  "system_prompt": "original",
+  "split": "eval",
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens": 8192,
+    "seed": 0
+  },
+  "generate_seconds": 1226.3,
+  "tokens_per_second": 3654.7,
+  "score_seconds": 73.9,
+  "sandbox_workers": 70,
+  "sandbox_isolation": {
+    "backend": "apptainer",
+    "network": "apptainer --net --network none",
+    "pids_limit": true
+  }
+}
