@@ -24,6 +24,6 @@ Model: Qwen3-4B-Thinking-2507. 500 APPS-test problems × 4 samples, strict 8192-
 
 ![pass@1 for the four conditions](results/figures/fig1_main_2x2.png)
 
-Both methods help, but their gains overlap. The interaction (C4 − C3) − (C2 − C1) is −0.092 [−0.118, −0.066], mostly because both cut the reasoning that would otherwise run past the token budget. Details, the compute table and caveats are in [results/RESULTS.md](results/RESULTS.md).
+Both methods help, but their gains overlap. The interaction (C4 − C3) − (C2 − C1) is −0.092 [−0.118, −0.066], mostly because both cut the reasoning that would otherwise run past the token budget. The same ordering and the same negative interaction hold for pass@2 and pass@4 (C4: 0.637 and 0.682; C1: 0.403 and 0.434). Details, pass@k, the compute table and caveats are in [results/RESULTS.md](results/RESULTS.md).
 
 See [plan.md](plan.md) for datasets, design options, and the task list.

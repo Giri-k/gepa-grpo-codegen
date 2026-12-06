@@ -14,6 +14,10 @@ Reported:
 - McNemar's exact test on (problem, sample) pairs: sample k of a problem in one
   condition against sample k in the other (same seed index, different generations).
 - The interaction (C4 - C3) - (C2 - C1): does the prompt help as much after GRPO?
+- pass@k for k = 1, 2, 4 (every k up to the samples per problem that divides it in
+  powers of 2), with the unbiased estimator 1 - C(n-c, k) / C(n, k) per problem
+  (Chen et al. 2021), CIs, paired differences and the interaction. pass@1 here equals
+  the pass@1 above; pass@n is the share of problems solved by at least one sample.
 """
 
 from __future__ import annotations
@@ -82,6 +86,20 @@ def main() -> None:
     if {"C1", "C2", "C3", "C4"} <= set(runs):
         p = per_problem
         out["interaction (C4-C3)-(C2-C1)"] = summary((p["C4"] - p["C3"]) - (p["C2"] - p["C1"]))
+
+    ks = [k for k in (1, 2, 4, 8, 16) if k <= n_samples]
+    passed = {c: v.reshape(len(uids), n_samples).sum(1).astype(int) for c, v in flat.items()}
+    pak = {k: {c: np.array([1 - comb(n_samples - m, k) / comb(n_samples, k) for m in passed[c]]) for c in runs}
+           for k in ks}
+    out["pass@k"] = {}
+    for k in ks:
+        res = {"conditions": {c: {kk: v for kk, v in summary(x).items() if kk != "p_le_0"} for c, x in pak[k].items()},
+               "differences": {f"{b} - {a}": summary(pak[k][b] - pak[k][a])
+                               for i, a in enumerate(names) for b in names[i + 1:]}}
+        if {"C1", "C2", "C3", "C4"} <= set(runs):
+            q = pak[k]
+            res["interaction (C4-C3)-(C2-C1)"] = summary((q["C4"] - q["C3"]) - (q["C2"] - q["C1"]))
+        out["pass@k"][f"pass@{k}"] = res
 
     print(json.dumps(out, indent=2))
     if args.out:
