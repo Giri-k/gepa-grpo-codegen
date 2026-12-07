@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a UT "Post-Training of LLMs" course project by Girishkaushik Karthikeyan and Sergio Sánchez Manso; the proposal PDF lives one directory up and is not in the repo. `plan.md` holds the original dataset survey and design options; some choices changed since (below).
 
-**All four conditions are done.** See `results/RESULTS.md` for the 2×2 results, statistics, GEPA/GRPO details, compute table and caveats, and `results/C1.md` for the baseline and budget forcing. Remaining: the course write-up.
+**All four conditions are done.** See `results/RESULTS.md` for the 2×2 results, statistics, GEPA/GRPO details, compute table and caveats, and `results/C1.md` for the baseline and budget forcing. After the presentation we added pass@2/pass@4 and a no-reasoning baseline C0 (`Qwen/Qwen3-4B-Instruct-2507`, run `c0-instruct-1198173`; pre-closing the Thinking model's `<think>` block does not stop it reasoning). Remaining: the course write-up.
 
 Decisions that differ from `plan.md`:
 - **Model:** `Qwen/Qwen3-4B-Thinking-2507` (thinking on), strict 8192-token limit shared by reasoning and answer. Sampling: T 0.6, top-p 0.95, top-k 20, seed 0, 4 samples per problem.
@@ -18,10 +18,10 @@ Large runs happen on **TACC Vista** (GH200, 1 GPU per node; account CDA26008; 1 
 
 ```bash
 cd $WORK/post-training/gepa-grpo-codegen
-NAME=c2 PROMPT=gepa_v1 sbatch -p gh-dev -t 02:00:00 tacc/eval.sh                  # one condition (SPLIT=dev, LORA=... also)
+NAME=c2 PROMPT=gepa_v1 sbatch -p gh-dev -t 02:00:00 tacc/eval.sh                  # one condition (SPLIT=dev, LORA=..., MODEL=... also)
 OUT=$SCRATCH/gepa-grpo/grpo-<id> sbatch tacc/grpo.sh --max-steps 200 --resume      # GRPO (continue)
 OUT=$SCRATCH/gepa-grpo/gepa-main sbatch tacc/gepa.sh --max-metric-calls 2000       # GEPA, 2 nodes (resumes from OUT)
-PYTHONPATH=src .venv-gpu/bin/python -m codegen.compare C1=$WORK/gepa-grpo-runs/c1-3538415-forced:strict \
+PYTHONPATH=src .venv-gpu/bin/python -m codegen.compare C0=$WORK/gepa-grpo-runs/c0-instruct-1198173 C1=$WORK/gepa-grpo-runs/c1-3538415-forced:strict \
   C2=... C3=... C4=... --out results/comparison.json                               # 2x2 statistics
 ```
 

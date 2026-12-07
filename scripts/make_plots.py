@@ -32,7 +32,8 @@ CONDITIONS = {  # name -> (run dir, strict rebuild from a forced run)
     "C3": ("c3-1145976", False),
     "C4": ("c4-1147270", False),
 }
-LABEL = {"C1": "C1 base + original", "C2": "C2 base + GEPA", "C3": "C3 GRPO + original", "C4": "C4 GRPO + GEPA"}
+C0_RUN = "c0-instruct-1198173"  # reference: Qwen3-4B-Instruct-2507 (no reasoning), original prompt
+LABEL = {"C0": "C0 Instruct, no reasoning", "C1": "C1 base + original", "C2": "C2 base + GEPA", "C3": "C3 GRPO + original", "C4": "C4 GRPO + GEPA"}
 
 # Reference palette (dataviz skill, light mode): categorical slots 1-4 in fixed order.
 BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
@@ -78,6 +79,7 @@ def load_condition(run: str, strict: bool) -> list[dict]:
 
 
 data = {c: load_condition(*v) for c, v in CONDITIONS.items()}
+c0 = load_condition(C0_RUN, False)
 difficulty = {}
 for name in ("eval",):
     for line in open(REPO / "data" / "processed" / f"{name}.jsonl"):
@@ -372,6 +374,11 @@ save(fig, "fig9_gain_vs_compute.png")
 pak = comparison["pass@k"]
 ks = [int(k.split("@")[1]) for k in pak]
 fig, ax = plt.subplots(figsize=(6.2, 3.8))
+if "C0" in pak["pass@1"]["conditions"]:
+    m = [pak[f"pass@{k}"]["conditions"]["C0"]["mean"] for k in ks]
+    ax.plot(ks, m, "o--", color=MUTED, ms=5, mec=SURFACE, mew=1.5, lw=1.6, label=LABEL["C0"])
+    ax.annotate(f3(m[-1]), (ks[-1], m[-1]), xytext=(7, 7), textcoords="offset points", va="center",
+                fontsize=9, color=INK2)
 for c in ("C1", "C2", "C3", "C4"):
     m = [pak[f"pass@{k}"]["conditions"][c]["mean"] for k in ks]
     lo = [pak[f"pass@{k}"]["conditions"][c]["ci95"][0] for k in ks]
@@ -390,3 +397,54 @@ ax.set_ylabel("pass@k")
 ax.set_title("pass@k from the 4 samples per problem")
 ax.legend(loc="upper left", fontsize=8.5)
 save(fig, "fig10_pass_at_k.png")
+
+# ---------------------------------------------------------------- fig 11: accuracy vs tokens, with C0
+fig, ax = plt.subplots(figsize=(6.2, 3.8))
+pts = {"C0": c0, **data}
+for c, rows in pts.items():
+    tok = np.mean([r["tokens"] for r in rows])
+    acc = comparison["pass@1"][c]
+    color = MUTED if c == "C0" else COND_COLOR[c]
+    ax.plot([tok] * 2, acc["ci95"], color=color, lw=2, solid_capstyle="round")
+    ax.plot(tok, acc["mean"], "o" if c != "C0" else "D", color=color, ms=9, mec=SURFACE, mew=2)
+    ax.annotate(f"{LABEL[c]}\n{f3(acc['mean'])} · {tok:,.0f} tok", (tok, acc["mean"]),
+                xytext=(-12, 0) if c in ("C1", "C4") else (12, 0), ha="right" if c in ("C1", "C4") else "left",
+                textcoords="offset points", fontsize=8.5, color=INK, va="center")
+ax.set_xlim(0, 8192)
+ax.set_ylim(0.3, 0.65)
+ax.grid(axis="x", visible=True)
+ax.set_xlabel("mean completion tokens per sample (limit 8192)")
+ax.set_ylabel("pass@1")
+ax.set_title("No reasoning vs reasoning under the 8192-token budget")
+save(fig, "fig11_no_reasoning_baseline.png")
+
+# ---------------------------------------------------------------- fig 12: short vs long programs
+bl_path = REPO / "results" / "by_length.json"
+if bl_path.exists():
+    bl = json.loads(bl_path.read_text())
+    groups = list(bl["groups"])
+    conds = ["C0", "C1", "C2", "C3", "C4"]
+    colors = {"C0": MUTED, **COND_COLOR}
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), sharey=True)
+    for ax, k in zip(axes, ("pass@1", "pass@4")):
+        w = 0.16
+        for j, c in enumerate(conds):
+            xs = np.arange(len(groups)) + (j - 2) * w
+            m = [bl["groups"][g]["conditions"][c][k]["mean"] for g in groups]
+            lo = [m[i] - bl["groups"][g]["conditions"][c][k]["ci95"][0] for i, g in enumerate(groups)]
+            hi = [bl["groups"][g]["conditions"][c][k]["ci95"][1] - m[i] for i, g in enumerate(groups)]
+            ax.bar(xs, m, w * 0.92, color=colors[c], label=LABEL[c], zorder=2)
+            ax.errorbar(xs, m, yerr=[lo, hi], fmt="none", ecolor=INK2, elinewidth=1, capsize=0, zorder=3)
+        names = [f"{g}\n{bl['groups'][g]['lines_range'][0]:g}–{bl['groups'][g]['lines_range'][1]:g} lines\n"
+                 f"{bl['groups'][g]['problems']} problems" for g in groups]
+        ax.set_xticks(np.arange(len(groups)), names)
+        ax.tick_params(axis="x", length=0)
+        ax.set_ylim(0, 1)
+        ax.set_title(k)
+    axes[0].set_ylabel("score")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=5, fontsize=8.5,
+               bbox_to_anchor=(0.5, -0.06))
+    fig.suptitle("By length of the official solution (median code lines)", x=0.01, ha="left",
+                 fontweight="bold", fontsize=11, color=INK)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    save(fig, "fig12_by_solution_length.png")

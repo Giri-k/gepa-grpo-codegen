@@ -8,6 +8,7 @@
 #   LIMIT      random subset of this many problems (default: all)
 #   PROMPT     system prompt name in src/codegen/prompts (default original)
 #   LORA       LoRA adapter directory (default: none, the base model)
+#   MODEL      HF model id (default: Qwen/Qwen3-4B-Thinking-2507, set in generate.py)
 #   NAME       condition name; the run is <name>-<first jobid> (default eval)
 #   MAX_PARTS  most jobs one run may take (default 3)
 #   EXCLUDE    nodes to keep continuation jobs off, e.g. one with a dead GPU
@@ -57,6 +58,7 @@ OUT=$SCRATCH/gepa-grpo/$RUN
 EXTRA=()
 [ -n "$LIMIT" ] && EXTRA+=(--limit "$LIMIT")
 [ -n "$LORA" ] && EXTRA+=(--lora "$LORA")
+[ -n "$MODEL" ] && EXTRA+=(--model "$MODEL")
 
 # Minutes left in the allocation ([D-]H:MM:SS; less than the limit when run by
 # hand inside an idev session); leave 15 for scoring and copying.
@@ -65,7 +67,7 @@ LEFT_MIN=$(squeue -h -j "$SLURM_JOB_ID" -o %L | awk -F'[-:]' '{ if (NF == 4) pri
 GEN_MIN=$((LEFT_MIN - 15))
 
 echo "== $(date) $RUN part $PART/$MAX_PARTS on $(hostname) ($SLURM_JOB_PARTITION, limit $LIMIT_STR):" \
-  "split=$SPLIT n=$N prompt=$PROMPT lora=${LORA:-none} limit=${LIMIT:-all}"
+  "split=$SPLIT n=$N prompt=$PROMPT lora=${LORA:-none} limit=${LIMIT:-all} model=${MODEL:-default}"
 nvidia-smi --query-gpu=name,memory.total --format=csv
 # A node can lose a GPU without Slurm noticing (c301-002 showed 2 of 3 on 2026-10-27);
 # fail before loading anything. Resubmit with --exclude=<node>.
