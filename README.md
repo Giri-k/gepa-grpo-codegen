@@ -28,4 +28,6 @@ Both methods help, but their gains overlap. The interaction (C4 − C3) − (C2 
 
 **No-reasoning baseline (C0):** Qwen3-4B-Instruct-2507 with the same prompt and budget scores 0.448: better than C1 (the thinking model runs out of tokens), level with C2, and 11–13 points below C3/C4.
 
+**Short vs long programs:** on problems whose official solution is short, all conditions score 0.71–0.85. On long ones the thinking model collapses (C1 0.065 vs C0 0.194), and GRPO + GEPA recovers the most (C4 0.289).
+
 See [plan.md](plan.md) for datasets, design options, and the task list.

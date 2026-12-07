@@ -103,6 +103,52 @@ So most of the gains in the 2×2 recover what the token limit takes from the thi
 
 How the Instruct model fails: 46 syntax errors and 4 answers with no code, and the 236 truncated samples (3 pass) mostly come from hard problems where it keeps working things out in code comments. 265 samples have more than 300 words of prose before the code, so "no reasoning" means no separate thinking phase, not zero explanation.
 
+## Short vs long programs
+
+Added after the presentation. Each eval problem is labelled by the length of its official APPS solutions (median over its solutions of the code lines that are not blank or only a comment); all 500 problems have at least one. The problems are split into thirds, the same groups for every condition, so pass@k is valid within each group. Length tracks difficulty (median 11 / 18.5 / 22.5 lines for introductory / interview / competition) but is not the same thing. Made by `scripts/by_length.py`, which writes `by_length.json` (needs the raw APPS test file, `apps.download_apps`).
+
+pass@1 / pass@4 per group:
+
+| | short (1–11.5 lines, 159 problems) | medium (12–22 lines, 167 problems) | long (23–133 lines, 174 problems) |
+|---|---|---|---|
+| C0 Instruct, no reasoning | 0.733 / 0.811 | 0.442 / 0.605 | 0.194 / 0.328 |
+| C1 base + original | 0.709 / 0.799 | 0.328 / 0.437 | 0.065 / 0.098 |
+| C2 base + GEPA | 0.800 / 0.887 | 0.478 / 0.605 | 0.155 / 0.230 |
+| C3 GRPO + original | 0.841 / 0.899 | 0.602 / 0.737 | 0.256 / 0.374 |
+| C4 GRPO + GEPA | 0.851 / 0.912 | 0.615 / 0.743 | 0.289 / 0.414 |
+| Intro / interview / competition | 78 / 73 / 8 | 40 / 110 / 17 | 32 / 117 / 25 |
+
+| Paired Δ pass@1 [95% CI] | short | medium | long |
+|---|---|---|---|
+| C1 − C0 (thinking vs no reasoning) | −0.024 [−0.079, 0.028] | −0.114 [−0.171, −0.057] | −0.129 [−0.177, −0.085] |
+| C2 − C1 (prompt, base) | +0.091 [0.057, 0.129] | +0.150 [0.111, 0.190] | +0.091 [0.060, 0.124] |
+| C3 − C1 (GRPO, original prompt) | +0.132 [0.091, 0.176] | +0.274 [0.223, 0.328] | +0.191 [0.144, 0.240] |
+| C4 − C3 (prompt, GRPO) | +0.009 [−0.008, 0.028] | +0.014 [−0.018, 0.043] | +0.033 [0.003, 0.065] |
+| C2 − C0 | +0.068 [0.024, 0.113] | +0.036 [−0.021, 0.094] | −0.039 [−0.088, 0.009] |
+| C4 − C0 | +0.118 [0.074, 0.165] | +0.174 [0.118, 0.231] | +0.095 [0.042, 0.148] |
+| Interaction (C4−C3)−(C2−C1) | −0.082 [−0.123, −0.044] | −0.136 [−0.187, −0.087] | −0.058 [−0.101, −0.013] |
+
+At pass@4 the gaps on long problems are larger: C1 − C0 −0.230 [−0.305, −0.155], C3 − C1 +0.276 [0.207, 0.345], C2 − C0 −0.098 [−0.172, −0.023].
+
+**What this shows**
+
+1. **On short programs the thinking model is fine.** C1 is level with the no-reasoning model C0, and every condition is above 0.7.
+2. **The thinking model collapses on long programs.** C1 solves 6.5% of long problems at pass@1 and 9.8% at pass@4, against 19.4% and 32.8% for C0. Long programs need long reasoning, and that is where the 8192-token budget runs out.
+3. **Both methods gain most on medium programs.** GRPO also gains a lot on long ones (+0.191 at pass@1, +0.276 at pass@4), while the prompt's gain there (+0.091) is no bigger than on short ones. GRPO is the only method that beats the no-reasoning model on long problems: the GEPA prompt alone stays below C0 there, significantly so at pass@4.
+4. **The GEPA prompt adds most on top of GRPO for long programs** (C4 − C3 +0.033, the only group where it is significant), but the interaction is negative in every group.
+
+Sample level (descriptive only; a pass rate over samples that produced code, with sample counts in brackets):
+
+| Lines of generated code | C0 | C1 | C2 | C3 | C4 |
+|---|---|---|---|---|---|
+| 1-10 | 0.597 (526) | 0.929 (281) | 0.928 (473) | 0.879 (297) | 0.869 (519) |
+| 11-20 | 0.568 (555) | 0.918 (330) | 0.887 (417) | 0.910 (499) | 0.767 (536) |
+| 21-40 | 0.392 (548) | 0.901 (161) | 0.795 (146) | 0.730 (466) | 0.651 (381) |
+| 41+ | 0.142 (367) | 1.000 (6) | 0.846 (13) | 0.561 (107) | 0.489 (88) |
+| Samples with code / median lines | 1996 / 18 | 778 / 13 | 1049 / 11 | 1369 / 18 | 1524 / 14 |
+
+When C1 finishes it is usually right even for long code, but it produces code only 778 of 2,000 times, so its high rates describe the samples it managed to finish (survivorship), not its ability on long programs. GRPO's models finish far more often and attempt longer programs (C3: 107 samples over 40 lines against 6 for C1), at a lower pass rate per attempt. The Instruct model writes code for almost every sample, and its pass rate falls steadily with length. These rates mix difficulty with what the model chose to write; use the problem-level table above for comparisons.
+
 ## Figures
 
 Made by `scripts/make_plots.py` (`uv run --no-project --with matplotlib --with numpy python scripts/make_plots.py`) from the per-sample outputs in `$WORK/gepa-grpo-runs`.
@@ -114,7 +160,7 @@ Made by `scripts/make_plots.py` (`uv run --no-project --with matplotlib --with n
 | ![tokens](figures/fig5_token_use.png) **5.** Share of samples finished by each token count | ![grpo](figures/fig6_grpo_training.png) **6.** GRPO training curves |
 | ![gepa](figures/fig7_gepa_search.png) **7.** GEPA search: candidates, lineage, best so far | ![dev](figures/fig8_gepa_dev_choice.png) **8.** GEPA prompts on gepa_val vs dev |
 | ![compute](figures/fig9_gain_vs_compute.png) **9.** Gain over C1 vs node-hours | ![pass@k](figures/fig10_pass_at_k.png) **10.** pass@1, @2, @4 per condition (C0 dashed) |
-| ![C0](figures/fig11_no_reasoning_baseline.png) **11.** pass@1 vs tokens, with the no-reasoning baseline C0 | |
+| ![C0](figures/fig11_no_reasoning_baseline.png) **11.** pass@1 vs tokens, with the no-reasoning baseline C0 | ![length](figures/fig12_by_solution_length.png) **12.** pass@1 and pass@4 for short, medium and long programs |
 
 Fig. 6 also shows that about 60% of GRPO groups had all 8 rewards equal throughout training (no learning signal from those problems), and that token entropy fell only slightly (0.20 → 0.18).
 

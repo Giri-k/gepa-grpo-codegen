@@ -417,3 +417,34 @@ ax.set_xlabel("mean completion tokens per sample (limit 8192)")
 ax.set_ylabel("pass@1")
 ax.set_title("No reasoning vs reasoning under the 8192-token budget")
 save(fig, "fig11_no_reasoning_baseline.png")
+
+# ---------------------------------------------------------------- fig 12: short vs long programs
+bl_path = REPO / "results" / "by_length.json"
+if bl_path.exists():
+    bl = json.loads(bl_path.read_text())
+    groups = list(bl["groups"])
+    conds = ["C0", "C1", "C2", "C3", "C4"]
+    colors = {"C0": MUTED, **COND_COLOR}
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), sharey=True)
+    for ax, k in zip(axes, ("pass@1", "pass@4")):
+        w = 0.16
+        for j, c in enumerate(conds):
+            xs = np.arange(len(groups)) + (j - 2) * w
+            m = [bl["groups"][g]["conditions"][c][k]["mean"] for g in groups]
+            lo = [m[i] - bl["groups"][g]["conditions"][c][k]["ci95"][0] for i, g in enumerate(groups)]
+            hi = [bl["groups"][g]["conditions"][c][k]["ci95"][1] - m[i] for i, g in enumerate(groups)]
+            ax.bar(xs, m, w * 0.92, color=colors[c], label=LABEL[c], zorder=2)
+            ax.errorbar(xs, m, yerr=[lo, hi], fmt="none", ecolor=INK2, elinewidth=1, capsize=0, zorder=3)
+        names = [f"{g}\n{bl['groups'][g]['lines_range'][0]:g}–{bl['groups'][g]['lines_range'][1]:g} lines\n"
+                 f"{bl['groups'][g]['problems']} problems" for g in groups]
+        ax.set_xticks(np.arange(len(groups)), names)
+        ax.tick_params(axis="x", length=0)
+        ax.set_ylim(0, 1)
+        ax.set_title(k)
+    axes[0].set_ylabel("score")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=5, fontsize=8.5,
+               bbox_to_anchor=(0.5, -0.06))
+    fig.suptitle("By length of the official solution (median code lines)", x=0.01, ha="left",
+                 fontweight="bold", fontsize=11, color=INK)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    save(fig, "fig12_by_solution_length.png")
